@@ -28,7 +28,7 @@ verwenden:
 
 - Build command: leer lassen
 - Deploy command: `npm run deploy`
-- Non-production branch deploy command: `npm run deploy:preview`
+- Non-production branch deploy command / cloudflare preview command: `npm run deploy:preview`
 - Root directory: `/`
 
 `npm run deploy` baut die Anwendung und veröffentlicht anschließend die
