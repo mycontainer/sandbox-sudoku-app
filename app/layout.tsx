@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://neun-sudoku.dev5310-4488.chatgpt.site'),
   title: 'Neun — Sudoku',
   description: 'Das ruhige Sudoku für jeden Tag.',
   applicationName: 'Neun',
