@@ -3,6 +3,8 @@
   "name": "neun-sudoku",
   "compatibility_date": "2026-05-15",
   "compatibility_flags": ["nodejs_compat"],
+  // This is the Vite source entry. Deploy via `npm run deploy`; vinext then
+  // targets the generated `dist/server/wrangler.json` automatically.
   "main": "vinext/server/fetch-handler",
   "assets": {
     "directory": "dist/client",

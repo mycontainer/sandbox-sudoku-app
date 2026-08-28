@@ -10,7 +10,9 @@
     "build": "WRANGLER_WRITE_LOGS=false vinext build",
     "start": "vinext start",
     "preview:worker": "npm run build && wrangler dev --config dist/server/wrangler.json",
-    "deploy:cloudflare": "WRANGLER_WRITE_LOGS=false vinext-cloudflare deploy --config dist/server/wrangler.json",
+    "deploy": "WRANGLER_WRITE_LOGS=false vinext-cloudflare deploy --config dist/server/wrangler.json",
+    "deploy:cloudflare": "npm run deploy",
+    "deploy:preview": "npm run build && WRANGLER_WRITE_LOGS=false wrangler versions upload --config dist/server/wrangler.json",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next"
   },
