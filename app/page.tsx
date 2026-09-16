@@ -42,6 +42,8 @@ export default function Home() {
   const [hinted, setHinted] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<Event | null>(null);
+  const [installed, setInstalled] = useState(false);
+  const [installMessage, setInstallMessage] = useState('');
   const importRef = useRef<HTMLInputElement>(null);
   const hintRef = useRef<{ index: number; stage: number } | null>(null);
 
@@ -57,11 +59,17 @@ export default function Home() {
         else setStats((current) => ({ ...current, medium: { ...current.medium, played: 1 } }));
       } catch { setNotice('Gespeicherte Daten konnten nicht gelesen werden.'); }
       setReady(true);
+      setInstalled(window.matchMedia('(display-mode: standalone)').matches || !!(navigator as Navigator & { standalone?: boolean }).standalone);
     });
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => undefined);
     const onInstall = (event: Event) => { event.preventDefault(); setInstallPrompt(event); };
     window.addEventListener('beforeinstallprompt', onInstall);
-    return () => window.removeEventListener('beforeinstallprompt', onInstall);
+    const onInstalled = () => { setInstalled(true); setInstallPrompt(null); setInstallMessage('Neun wurde installiert. Du kannst die App jetzt über dein App-Symbol öffnen.'); };
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
   }, []);
 
   useEffect(() => { if (ready) localStorage.setItem('neun.game', JSON.stringify(game)); }, [game, ready]);
@@ -167,7 +175,21 @@ export default function Home() {
     try { const data = JSON.parse(await file.text()); if (!data.game || !data.settings || !data.stats) throw new Error(); setGame(data.game); setSettings({ ...initialSettings, ...data.settings }); setStats({ ...initialStats, ...data.stats }); setPanel(null); setNotice('Backup wurde wiederhergestellt.'); } catch { setNotice('Diese Backup-Datei ist ungültig.'); }
     event.target.value = '';
   };
-  const install = async () => { const prompt = installPrompt as Event & { prompt?: () => Promise<void> }; await prompt.prompt?.(); setInstallPrompt(null); };
+  const install = async () => {
+    if (!installPrompt) {
+      setInstallMessage('Dein Browser bietet gerade keinen direkten Installationsdialog an. Folge der Anleitung unten oder öffne diese Seite in Chrome bzw. Safari.');
+      document.getElementById('install-guide')?.focus();
+      return;
+    }
+    const prompt = installPrompt as Event & { prompt: () => Promise<{ outcome: string }> };
+    setInstallPrompt(null);
+    try {
+      const choice = await prompt.prompt();
+      setInstallMessage(choice.outcome === 'accepted' ? 'Installation angefragt. Folge den Hinweisen deines Browsers.' : 'Installation abgebrochen. Du kannst Neun weiterhin im Browser spielen.');
+    } catch {
+      setInstallMessage('Der Installationsdialog konnte nicht geöffnet werden. Nutze bitte die Anleitung unten.');
+    }
+  };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -220,6 +242,30 @@ export default function Home() {
           {Array.from({ length: 9 }, (_, i) => <button key={i} className={selectedNumber === i + 1 ? 'active' : ''} onClick={() => chooseNumber(i + 1)} disabled={!remaining[i]} aria-label={`${i + 1}, noch ${remaining[i]} mal`}><strong>{i + 1}</strong><small>{remaining[i]}</small></button>)}
         </div>
         <p className={`notice ${notice ? 'show' : ''}`} role="status" aria-live="polite">{notice || 'Bereit'}</p>
+      </section>
+
+      <section className="project-info" aria-labelledby="project-title">
+        <p className="eyebrow">Eine kleine Pause für deinen Kopf</p>
+        <h2 id="project-title">Neun. Dein Sudoku für jeden Tag.</h2>
+        <p>Ein ruhiges Sudoku-Projekt für zwischendurch: Löse das Tagesrätsel oder wähle aus vier Schwierigkeitsstufen. Notizen, Hinweise und unbegrenztes Rückgängigmachen helfen dir, deinen eigenen Lösungsweg zu finden.</p>
+        <p>Du spielst direkt im Browser, ohne Konto. Spielstände und Statistiken bleiben auf deinem Gerät. Im Menü kannst du sie als JSON-Backup sichern und wiederherstellen.</p>
+        <a className="install-link" href="#install">Neun installieren ↓</a>
+
+        <div className="install-card" id="install">
+          <h2>Dein Sudoku auf dem Startbildschirm</h2>
+          <p>Installiere Neun als Web-App – direkt über deinen Browser und ohne App Store.</p>
+          <button className="install-button" onClick={install} disabled={installed}>{installed ? 'Neun ist installiert' : 'Neun installieren'}</button>
+          <p className="install-status" role="status" aria-live="polite">{installMessage}</p>
+          <div id="install-guide" tabIndex={-1}>
+            <h3>So funktioniert’s</h3>
+            <ol>
+              <li><strong>Android:</strong> Öffne diese Seite in Chrome und tippe auf „Neun installieren“. Alternativ wähle im Browsermenü „App installieren“ oder „Zum Startbildschirm hinzufügen“ und bestätige.</li>
+              <li><strong>iPhone / iPad:</strong> Öffne die Seite in Safari. Wähle „Teilen“ → „Zum Home-Bildschirm“ und bestätige mit „Hinzufügen“. Falls angeboten, aktiviere „Als Web-App öffnen“.</li>
+              <li><strong>Computer:</strong> Nutze in Chrome oder Edge den Installieren-Button oder das Installationssymbol in der Adressleiste, sofern dein Browser es anbietet.</li>
+            </ol>
+          </div>
+          <p className="install-note">Für die erste Nutzung brauchst du Internet. Lass die App einmal vollständig laden, damit sie ihre Dateien für das Offline-Spielen speichern kann. Deine Daten gehören zum jeweiligen Browser und Gerät – sichere sie vor einem Wechsel über „Backup exportieren“.</p>
+        </div>
       </section>
 
       {panel && <div className="modal-backdrop" onMouseDown={() => setPanel(null)}><section className="modal" role="dialog" aria-modal="true" aria-label={panel === 'stats' ? 'Statistiken' : panel === 'settings' ? 'Einstellungen' : 'Menü'} onMouseDown={(event) => event.stopPropagation()}>

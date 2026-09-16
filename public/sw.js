@@ -1,4 +1,4 @@
-const CACHE = 'neun-v1';
+const CACHE = 'neun-v2-install';
 const CORE = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {
