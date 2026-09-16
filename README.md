@@ -38,3 +38,4 @@ generierte Worker-Konfiguration. Für ein manuelles Deployment werden
 Optional kann `NEXT_PUBLIC_SITE_URL` auf die endgültige `workers.dev`- oder
 Custom-Domain gesetzt werden, damit Social-Preview-URLs absolut ausgegeben
 werden.
+
